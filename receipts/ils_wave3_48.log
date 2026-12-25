@@ -1,0 +1,3 @@
+[INIT] Seed kst_v3/receipts/pt_48.json W=2950 delta=46 d4ex=46
+[n=48 BEST] W=2950 delta=46 diam=4 g=5 c3=0 c4=0 d4ex=46 t=0.00s tid=-1 (warm_seed)
+[ILS_W3 n=48] done in 60.04s | evals=698108233 minima=6461 | B4=2904 thr=2935 | best W=2950 delta=46 | hit=NO

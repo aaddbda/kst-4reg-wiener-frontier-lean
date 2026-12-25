@@ -1,0 +1,5 @@
+[INIT] Seed kst_v3/receipts/extend49.json W=3078 delta=40 d4ex=40
+[INIT] Seed kst_v3/receipts/volt_49_7_0.json W=3101 delta=63 d4ex=63
+[INIT] Seed kst_v3/receipts/volt_49_2_1.json W=3109 delta=71 d4ex=71
+[n=49 BEST] W=3078 delta=40 diam=4 g=6 c3=0 c4=0 d4ex=40 t=0.00s tid=-1 (warm_seed)
+[ILS_W3 n=49] done in 180.06s | evals=1862962083 minima=16506 | B4=3038 thr=3074 | best W=3078 delta=40 | hit=NO

@@ -47,23 +47,24 @@ $W(G) = \sum_{\{u,v\} \subseteq V(G)} d_G(u, v)$. Conjecture~2 of Knor,
 \v{S}krekovski, and Tepeh asserts that for every order $n \ge 5$, every
 chemical graph on $n$ vertices achieving the minimum Wiener index is
 $4$-regular. Prior preprints verified this statement for $5 \le n \le 41$
-(Prizmi\'c) and $5 \le n \le 42$ (Arancibia). In this work (v2.0.0), we extend
-the rigorously proved frontier to all four orders $n = 43, 44, 45, 46$. Writing
-$B_4(n) = 3\binom{n}{2} - 10n$, we first prove via radius-$3$ Moore bounds that
-every connected non-$4$-regular chemical graph satisfies
-$W(G) \ge B_4(n) + \min(n - 20, 2n - 73)$ for $n \ge 41$ and
+(Prizmi\'c) and $5 \le n \le 42$ (Arancibia). In this work (v3.0.0), we certify
+all four orders $n = 43, 44, 45, 46$ and strengthen the minimizer-specific lower
+bound for all $n \ge 49$. Writing $B_4(n) = 3\binom{n}{2} - 10n$, we prove
+via radius-$3$ Moore bounds that every connected non-$4$-regular chemical graph
+satisfies $W(G) \ge B_4(n) + \min(n - 20, 2n - 73)$ for $n \ge 41$ and
 $W(G) \ge B_4(n) + \min(2n - 65, 5n - 223, 4n - 150)$ for $n \ge 50$.
 Exploiting Observation~3 of Knor, \v{S}krekovski, and Tepeh---deficient
-vertices in a minimizer form a clique---eliminates non-adjacent degree-$3$
-pairs and yields the sharper minimizer-specific lower bound
-$W(G) \ge B_4(n) + 2n - 65$ for $43 \le n \le 45$ and
-$W(G) \ge B_4(n) + 2n - 64$ for $n \ge 46$. Explicit $4$-regular witnesses of
-diameter~$4$ give $W = 2286 \le 2291$ ($n = 43$), $W = 2412 \le 2412$ ($n = 44$),
-$W = 2540 < 2545$ ($n = 45$), and $W = 2672 < 2673$ ($n = 46$). All lower
-bounds and all four parent-index BFS witness certificates are formally verified
-in Lean~4.36.0 with Mathlib (zero \texttt{sorry}, zero \texttt{native\_decide},
-standard axioms only). We also document the open frontier through $n = 60$
-(with $n = 47$ at $W = 2805$, gap~$3$).
+vertices in a minimizer form a clique---we prove that every putative
+non-$4$-regular \emph{minimizer} satisfies
+$W(G) \ge B_4(n) + 2n - 65$ ($43 \le n \le 45$),
+$W(G) \ge B_4(n) + 2n - 64$ ($46 \le n \le 48$), and the strengthened v3.0.0
+bound $W(G) \ge B_4(n) + \min(2n - 48, 3n - 110)$ for $n \ge 49$, raising
+the defect floor from $34$ to $37$ at $n = 49$ and from $36$ to $40$ at
+$n = 50$. Explicit $4$-regular witnesses certify $n = 43$--$46$ in Lean~4.36.0
+with Mathlib (zero \texttt{sorry}, zero \texttt{native\_decide}, $33/33$
+standard-axiom declarations). Over $8.2 \times 10^9$ $24$-core C++17 search
+evaluations tighten the open-frontier analysis for $n = 47$ (gap~$3$) and
+$n = 49$ (gap~$4$ under v3.0.0).
 \end{abstract}
 
 \noindent\textbf{Keywords:} Wiener index; chemical graph; $4$-regular graph;
@@ -195,16 +196,23 @@ degree $3$ or $4$ with $s = |S_3| \ge 2$ even.
 \end{itemize}
 \end{proof}
 
-\begin{theorem}[Minimizer-specific bound, v2.0.0]\label{thm:lb-min}
-Let $G$ be a minimum-Wiener chemical graph on $n \ge 43$ vertices that is not
-$4$-regular. Then
+\begin{theorem}[Minimizer-specific bounds, v2.0.0 and v3.0.0]\label{thm:lb-min}
+Let $G$ be a minimum-Wiener chemical graph (\texttt{IsMinWiener G}) on
+$n \ge 43$ vertices that is not $4$-regular. Then
 \[
-  W(G) \ge B_4(n) +
+  W(G) \ge B_4(n) + \mathrm{minDefectV3}(n),
+\]
+where
+\[
+  \mathrm{minDefectV3}(n) :=
   \begin{cases}
     2n - 65, & 43 \le n \le 45,\\
-    2n - 64, & n \ge 46.
+    2n - 64, & 46 \le n \le 48,\\
+    \min(2n - 48,\, 3n - 110), & n \ge 49.
   \end{cases}
 \]
+Note that this bound holds \emph{only} for putative non-$4$-regular minimizers
+and does not apply to arbitrary non-$4$-regular chemical graphs.
 \end{theorem}
 
 \begin{proof}
@@ -212,19 +220,33 @@ By Observation~3 of Knor, \v{S}krekovski, and Tepeh~\cite{KST2024}
 (\texttt{adjacent\_of\_deficient}), any two distinct vertices of degree
 below~$4$ in a minimizer must be adjacent: otherwise adding the missing edge
 preserves $\Delta(G) \le 4$, strictly reduces their distance, and increases no
-distance. If some vertex $v$ has degree $d \in \{1, 2\}$, take
-$U = \{v\} \cup N(v)$. Every pair in $U$ has distance at most~$2$, so
-$A_U \cap B_U = \emptyset$, and Lemma~\ref{lem:balls}(1,3) gives
-$F(G) \ge 2\bigl((n - 1 - 13d) + d\max\{0, n - 45\}\bigr)$.
-Adding the degree-gap contribution ($\ge 14$ for $d = 2$ and $\ge 18$ for
-$d = 1$) yields at least $n - 20 + 2\max\{0, n - 45\}$ above $B_4(n)$ for
-$d = 2$ and $n - 5 + \max\{0, n - 45\}$ for $d = 1$, both meeting the claim.
-Otherwise all degrees lie in $\{3, 4\}$ and $|S_3| \ge 2$ is even. For
-$|S_3| = 2$, the two degree-$3$ vertices are adjacent, so
-$A_{S_3} \cap B_{S_3} = \emptyset$ and Lemma~\ref{lem:balls}(4) gives
-$F(G) \ge 4(n - 36)$, yielding $2n - 64$ above $B_4(n)$. For $|S_3| \ge 4$,
-the same bound follows from the $4$-element subset estimate in
-Theorem~\ref{thm:lb-strong}(3).
+distance. For $43 \le n \le 48$, the v2.0.0 bounds follow from
+Lemma~\ref{lem:balls}(1,3,4) on $U = \{v\} \cup N(v)$ (when some $d_G(v) \le 2$)
+and $S_3$ (when all degrees lie in $\{3,4\}$).
+
+For the strengthened v3.0.0 regime $n \ge 49$, we additionally establish three
+refined radius-$3$ ball bounds and a clique exclusion lemma:
+\begin{itemize}\raggedright
+  \item If $uv \in E(G)$ and $d_G(u) = 1$, then $|B_3(v)| \le 41$
+    (\texttt{card\_ball3\_adj\_deg1\_le}).
+  \item If $u, v, z$ form a triangle with $d_G(u) = d_G(v) = 3$, then
+    $|B_3(u)| \le 28$\\
+    (\texttt{card\_ball3\_deg3\_adj\_deg3\_triangle\_le}).
+  \item If $u_1 u_2, u_1 w \in E(G)$ with $w \ne u_2$, $u_2 w \notin E(G)$, and
+    $d_G(u_1) = d_G(u_2) = 3$, then $|B_3(w)| \le 48$
+    (\texttt{card\_ball3\_adj\_deg3\_adj\_deg3\_le}).
+  \item If every vertex has degree at least~$3$ and $n \ge 5$, then parity and
+    connectivity forbid $|S_3| \ge 4$ since $S_3$ would contain a $4$-clique
+    closed under adjacency, disconnecting $G$
+    (\texttt{deficient\_clique\_no\_four\_deg3}).
+\end{itemize}
+Case analysis on the minimum degree then gives: for $d_G(v_0) = 1$,
+$U = \{v_0\} \cup N(v_0)$ gives
+$2(W - B_4(n)) \ge 18 + 2((n - 14) + (n - 41)) = 2(2n - 46) \ge 2(2n - 48)$;
+for $d_G(v_0) = 2$, $U = \{v_0\} \cup N(v_0)$ gives
+$2(W - B_4(n)) \ge 14 + 2((n - 27) + 2(n - 45)) = 2(3n - 110)$;
+and for minimum degree~$3$, $|S_3| = 2$ with adjacent $u_1, u_2$ gives at
+least $2n - 48$ via the triangle and neighbor-ball bounds above.
 \end{proof}
 
 \section{Computational Witnesses and Frontier Results}
@@ -237,12 +259,12 @@ were independently re-verified by pure Python BFS.
 
 \begin{table}[htbp]
 \centering
-\caption{Verified $4$-regular witnesses and non-$4$-regular / minimizer
+\caption{Verified $4$-regular witnesses and non-$4$-regular / v3.0.0 minimizer
   thresholds ($\Delta = W - B_4(n)$).}
 \label{tab:kst}
 \begin{tabular}{rrrrrrrc}
 \toprule
-$n$ & $B_4(n)$ & Strong thr. & Min.\ thr. & Best $W$ & $\Delta$ & (diam, girth) & Status \\
+$n$ & $B_4(n)$ & Strong thr. & v3 Min.\ thr. & Best $W$ & $\Delta$ & (diam, girth) & Status \\
 \midrule
 42 & 2163 & 2173 & ---  & 2173 & 10 & (4, 5) & HIT (reg.) \\
 43 & 2279 & 2291 & 2299 & 2286 &  7 & (4, 5) & \textbf{HIT (Lean)} \\
@@ -250,17 +272,26 @@ $n$ & $B_4(n)$ & Strong thr. & Min.\ thr. & Best $W$ & $\Delta$ & (diam, girth) 
 45 & 2520 & 2536 & 2544 & 2540 & 20 & (4, 5) & \textbf{HIT (Lean)} \\
 46 & 2645 & 2659 & 2672 & 2672 & 27 & (4, 5) & \textbf{HIT (Lean)} \\
 47 & 2773 & 2786 & 2802 & 2805 & 32 & (4, 5) & Open ($+3$) \\
-49 & 3038 & 3052 & 3071 & 3078 & 40 & (4, 6) & Open ($+7$) \\
+48 & 2904 & 2919 & 2935 & 2950 & 46 & (4, 5) & Open ($+15$) \\
+49 & 3038 & 3052 & 3074 & 3078 & 40 & (4, 6) & Open ($+4$) \\
+50 & 3175 & 3189 & 3214 & 3235 & 60 & (4, --) & Open ($+21$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{remark}
-At $n = 45$, the witness $W = 2540$ from v1.0.0 directly beats the new
-minimizer bound $2545$. At $n = 46$, parallel tempering found a simple
-connected $4$-regular graph with $W = 2672 < 2673$. Complete search logs for $n = 47\text{--}60$ are archived in
-the file\\
-\texttt{receipts/kst\_hits\_45\_60.json}.
+In v3.0.0, \texttt{minDefectV3} raises the minimizer-specific defect floor
+from $34$ to $37$ at $n = 49$ (cutting the gap on \texttt{extend49.json} from
+$7$ to $4$) and from $36$ to $40$ at $n = 50$ (cutting the gap from $25$ to
+$21$). Two $24$-core C++17 search engines---parallel tempering
+(\texttt{kst\_wave3\_solver.cpp}) and hybrid exhaustive $2$-switch steepest
+descent ILS with cold-ladder parallel tempering
+(\texttt{kst\_ils\_wave3.cpp}, $T = \{0.18, 0.42, 0.85, 1.65\}$)---evaluated
+over $8.2 \times 10^9$ exact Wiener indices across $n = 47$
+($4.15 \times 10^9$ evals, $21{,}666$ local minima), $n = 48$
+($6.98 \times 10^8$ evals, $6{,}461$ local minima), and $n = 49$
+($3.36 \times 10^9$ evals, $16{,}506$ local minima) without improving the
+existing best witnesses. Complete logs are archived in \texttt{receipts/}.
 \end{remark}
 
 \section{Formal Verification in Lean~4}
@@ -272,14 +303,21 @@ and~\ref{thm:lb-min} are formalized in Lean~4.36.0 against Mathlib~v4.36.0
   \item \texttt{card\_ball3\_le}, \texttt{card\_ball3\_adj\_deg3\_le},\\
     \texttt{card\_ball3\_adj\_deg2\_le}, and
     \texttt{card\_ball3\_deg3\_adj\_deg3\_le};
-  \item \texttt{adjacent\_of\_deficient} and \texttt{minDefect};
+  \item \texttt{adjacent\_of\_deficient}, \texttt{minDefect}, and
+    \texttt{minDefectV3};
+  \item \texttt{card\_ball3\_adj\_deg1\_le},\\
+    \texttt{card\_ball3\_deg3\_adj\_deg3\_triangle\_le},\\
+    \texttt{card\_ball3\_adj\_deg3\_adj\_deg3\_le}, and\\
+    \texttt{deficient\_clique\_no\_four\_deg3};
   \item \texttt{non\_4reg\_chemical\_wiener\_lb},\\
     \texttt{non\_4reg\_chemical\_wiener\_lb\_strong},\\
-    \texttt{non\_4reg\_chemical\_wiener\_lb\_neighbor}, and
-    \texttt{non\_4reg\_min\_wiener\_lb};
+    \texttt{non\_4reg\_chemical\_wiener\_lb\_neighbor},\\
+    \texttt{non\_4reg\_min\_wiener\_lb}, and\\
+    \texttt{non\_4reg\_min\_wiener\_lb\_v3};
   \item \texttt{kst\_conjecture2\_of\_parent\_cert},\\
-    \texttt{kst\_conjecture2\_of\_parent\_cert\_strong}, and\\
-    \texttt{kst\_conjecture2\_of\_parent\_cert\_neighbor}.
+    \texttt{kst\_conjecture2\_of\_parent\_cert\_strong},\\
+    \texttt{kst\_conjecture2\_of\_parent\_cert\_neighbor}, and\\
+    \texttt{kst\_conjecture2\_of\_parent\_cert\_v3}.
 \end{itemize}
 {\raggedright
 The four witness graphs for $n = 43, 44, 45, 46$ are verified inside the Lean
@@ -287,9 +325,9 @@ kernel (via explicit distance/parent-index BFS tables discharged by
 \texttt{by decide}, with zero \texttt{native\_decide}) in
 \texttt{KSTCert43.lean}--\texttt{KSTCert46.lean}, proving
 \texttt{kst\_conjecture2\_holds\_n43} through
-\texttt{kst\_conjecture2\_holds\_n46}. All $26$ public declarations pass
+\texttt{kst\_conjecture2\_holds\_n46}. All $33$ public declarations pass
 \texttt{\#print axioms} depending solely on
-\texttt{[propext, Classical.choice, Quot.sound]}.\par}
+\texttt{[propext, Classical.choice, Quot.sound]} (or empty \texttt{[]}).\par}
 
 \section*{Data and Code Availability}
 
@@ -303,7 +341,7 @@ with archival Zenodo Concept DOI
 \href{https://doi.org/10.5281/zenodo.25621232}{\texttt{10.5281/zenodo.25621232}}\\
 (\texttt{v1.0.0} version DOI:
 \href{https://doi.org/10.5281/zenodo.25621233}{\texttt{10.5281/zenodo.25621233}};
-\texttt{v2.0.0} auto-archives under the same Concept DOI).
+\texttt{v2.0.0}/\texttt{v3.0.0} archive under the same Concept DOI).
 
 \section*{Funding, Conflict of Interest, and AI Assistance Statement}
 

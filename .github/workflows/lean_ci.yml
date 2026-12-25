@@ -49,6 +49,7 @@ jobs:
           print("PASS Lean hygiene check")
           PY
           for f in scripts/*.cpp; do
+            ! grep -rn "std::fabsl" "$f"
             g++ -std=c++17 -O3 -pthread -Wall -Wextra -Iscripts "$f" -o "/tmp/$(basename "$f" .cpp)"
           done
       - name: Run pure-Python BFS verification

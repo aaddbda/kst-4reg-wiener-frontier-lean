@@ -1,0 +1,3 @@
+[INIT] Loaded warm seed kst_v3/receipts/extend49.json W=3078 delta=40 d4ex=40
+[n=49 BEST] W=3078 delta=40 diam=4 g=6 c3=0 c4=0 d4ex=40 t=0.00s tid=-1 (warm_seed)
+[WAVE3 n=49] done in 180.06s | evals=1493244394 | B4=3038 thr=3074 | best W=3078 delta=40 | hit=NO
