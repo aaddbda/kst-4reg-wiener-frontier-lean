@@ -1,0 +1,14 @@
+KST Independent Pure-Python BFS Verification
+Input: route_c/receipts/kst_probe_40_45.json
+SHA256: 7a51c4ae88fcabc2b40c167c1d3eb16459e97c6ddd3f6c9ffb2a0c4a036262b6
+Entries: 6
+----------------------------------------------------------------------------------------
+   n    m     B4    thr      W  delta  diam girth    p2  d4ex   status
+  40   80   1940   1946   1944      4     4     5   240     4      HIT
+  41   82   2050   2056   2055      5     4     5   246     5      HIT
+  42   84   2163   2169   2167      4     4     5   252     4      HIT
+  43   86   2279   2285   2286      7     4     5   258     7     MISS
+  44   88   2398   2404   2414     16     4     5   264    16     MISS
+  45   90   2520   2526   2544     24     4     5   270    24     MISS
+----------------------------------------------------------------------------------------
+Summary: 3/6 orders satisfy delta <= 6 (all valid simple connected 4-regular graphs).

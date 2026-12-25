@@ -1,0 +1,12 @@
+KST Independent Pure-Python BFS Verification (with Strengthened Moore LB)
+Input: route_c/receipts/kst_hits.json
+SHA256: 2db8b6d511b094943aacf1eb33b983211f54fee8e3fec761c542e9f8b3c56269
+Entries: 4
+--------------------------------------------------------------------------------------------------
+   n    m     B4  lb_s  thr_s      W  delta  diam girth    p2  d4ex   status
+  42   84   2163    11   2173   2173     10     4     5   252    10      HIT
+  43   86   2279    13   2291   2286      7     4     5   258     7      HIT
+  44   88   2398    15   2412   2412     14     4     5   264    14      HIT
+  45   90   2520    17   2536   2540     20     4     5   270    20     MISS
+--------------------------------------------------------------------------------------------------
+Summary: 3/4 orders beat B4(n) + min(n-20, 2n-73) (0 also beat baseline B4(n) + 7); all graphs simple, connected, 4-regular.

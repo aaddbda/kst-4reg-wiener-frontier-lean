@@ -1,0 +1,309 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Extending the 4-Regular Chemical Graph Wiener-Index
+Frontier to Orders $n = 43$ and $n = 44$ via Strengthened
+Moore Bounds and Lean~4 Kernel Certificates}}
+
+\author{
+  Wangchaohong Ke\\
+  \small East China University of Science and Technology, Shanghai, China\\
+  \small \href{mailto:kewangchaohong@gmail.com}{kewangchaohong@gmail.com} \quad|\quad
+  ORCID: \href{https://orcid.org/0009-0005-2875-719X}{0009-0005-2875-719X}
+}
+
+\date{Preprint --- December 25, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+A connected simple graph $G$ is called a \emph{chemical graph} if its maximum
+degree satisfies $\Delta(G) \le 4$. Its Wiener index is
+$W(G) = \sum_{\{u,v\} \subseteq V(G)} d_G(u, v)$. Conjecture~2 of Knor,
+\v{S}krekovski, and Tepeh asserts that for every order $n \ge 5$, every
+chemical graph on $n$ vertices achieving the minimum Wiener index is
+$4$-regular. Prior preprints verified this statement for $5 \le n \le 41$
+(Prizmi\'c) and $5 \le n \le 42$ (Arancibia). In this note, we extend the
+rigorously proved frontier to $n = 43$ and $n = 44$. The key analytical
+ingredient is a strengthened lower bound for non-$4$-regular chemical graphs:
+writing $B_4(n) = 3\binom{n}{2} - 10n$, we prove via a radius-$3$ Moore ball
+argument that every connected non-$4$-regular chemical graph on $n \ge 41$
+vertices satisfies $W(G) \ge B_4(n) + \min(n - 20, 2n - 73)$, strictly
+improving the classical defect bound $B_4(n) + 7$. For $n \ge 50$, incorporating
+neighbor-ball bounds ($|B_3(w)| \le 49$ adjacent to a degree-$3$ vertex,
+$|B_3(w)| \le 45$ adjacent to a vertex of degree at most $2$, and
+$|B_3(w)| \le 36$ for adjacent degree-$3$ vertices) yields the further
+improvement $W(G) \ge B_4(n) + \min(2n - 65, 5n - 223, 4n - 150)$. Combining
+the $n \ge 41$ bound with explicit $4$-regular witnesses of girth~$5$ and
+diameter~$4$ gives $W = 2286 \le 2291$ at $n = 43$ and $W = 2412 \le 2412$ at
+$n = 44$. Both witnesses and all lower bounds are formally verified in
+Lean~4.36.0 with Mathlib using parent-index BFS certificates (zero
+\texttt{sorry}, zero \texttt{native\_decide}, standard axioms only). At
+$n = 45$, parallel tempering and iterated local search reach $W = 2540$, four
+above the current threshold $2536$.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Wiener index; chemical graph; $4$-regular graph;
+Moore bound; Lean~4 formal verification.
+
+\noindent\textbf{MSC 2020:} 05C12, 05C09, 05C92, 68V20.
+
+\section{Introduction}
+
+Let $G = (V, E)$ be a finite connected simple graph on $n = |V|$ vertices and
+$m = |E|$ edges. The graph $G$ is a \emph{chemical graph} if $\Delta(G) \le 4$,
+and its \emph{Wiener index} is
+\[
+  W(G) := \sum_{\{u, v\} \subseteq V} d_G(u, v)
+  = \frac{1}{2} \sum_{u, v \in V} d_G(u, v).
+\]
+Knor, \v{S}krekovski, and Tepeh~\cite{KST2025} conjectured (Conjecture~2) that
+for every $n \ge 5$, every chemical graph on $n$ vertices attaining the minimum
+Wiener index is $4$-regular. Let
+\[
+  B_4(n) := 3\binom{n}{2} - 10n.
+\]
+Using the standard degree-sum defect argument, any connected non-$4$-regular
+chemical graph on $n \ge 8$ vertices satisfies $W(G) \ge B_4(n) + 7$. Thus, to
+prove Conjecture~2 at order $n$, it suffices to exhibit a single connected
+$4$-regular graph $G$ on $n$ vertices with $W(G) \le B_4(n) + 6$---or more
+generally, below any proved lower bound for non-$4$-regular chemical graphs.
+
+Recent preprints pushed this threshold verification to $5 \le n \le 41$
+(Prizmi\'c~\cite{Prizmic2026}) and $5 \le n \le 42$
+(Arancibia~\cite{Arancibia2026}). Because the largest known $4$-regular graph
+of diameter~$3$ has order~$41$~\cite{ComellasDDP}, every $4$-regular graph on
+$n \ge 42$ vertices is expected to have pairs at distance at least~$4$, making
+the baseline threshold $B_4(n) + 6$ rapidly tighter. We overcome this at
+$n = 43$ and $n = 44$ by proving sharpened non-$4$-regular Wiener lower bounds
+and certifying explicit $4$-regular witnesses inside the Lean~4.36.0 kernel.
+
+\section{Strengthened Non-4-Regular Wiener Lower Bounds}
+
+For any connected simple graph $G$ on $n$ vertices, counting ordered vertex
+pairs by distance gives
+\begin{equation}\label{eq:def-decomp}
+  3n(n - 1) + F(G) \le 2W(G) + (2d_1 + d_2),
+\end{equation}
+where $d_k = |\{(u, v) \in V^2 : d_G(u, v) = k\}|$ and
+$F(G) = |\{(u, v) \in V^2 : d_G(u, v) \ge 4\}|$. Since
+$2d_1 + d_2 \le \sum_{v \in V} d_G(v)(d_G(v) + 1)$, defining the local degree
+gap $g(v) := 20 - d_G(v)(d_G(v) + 1) \ge 0$ yields
+\begin{equation}\label{eq:master-lb}
+  2\bigl(W(G) - B_4(n)\bigr) \ge \sum_{v \in V} g(v) + F(G).
+\end{equation}
+For every vertex $v \in V$, let $B_3(v) := \{x \in V : d_G(v, x) \le 3\}$ and
+$F(v) := \{x \in V : d_G(v, x) \ge 4\}$.
+
+\begin{lemma}[Moore Radius-3 Ball Bounds]\label{lem:balls}
+Let $G$ be a connected chemical graph ($\Delta(G) \le 4$) on $n$ vertices.
+\begin{enumerate}
+  \item For every vertex $v \in V$, $|B_3(v)| \le 1 + 13\,d_G(v)$.
+  \item If $uv \in E(G)$ and $d_G(u) \le 3$, then $|B_3(v)| \le 49$.
+  \item If $uv \in E(G)$ and $d_G(u) \le 2$, then $|B_3(v)| \le 45$.
+  \item If $uv \in E(G)$ and $d_G(u) = d_G(v) = 3$, then $|B_3(v)| \le 36$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Partition $B_3(v)$ into distance spheres $S_0, S_1, S_2, S_3$ around $v$, so
+$|S_0| = 1$ and $|S_1| = d_G(v)$. Every vertex in $S_2$ is reached from some
+$z \in S_1$ via at most $d_G(z) - 1 \le 3$ edges not returning to $v$, giving
+$|S_2| \le 3|S_1|$ and $|S_3| \le 3|S_2|$; summing gives (1). If $u \in S_1$
+has degree at most $d_u \le 3$, then $u$ contributes at most $d_u - 1$ vertices
+to $S_2$ while every other $z \in S_1 \setminus \{u\}$ contributes at most~$3$,
+so $|S_2| \le (d_u - 1) + 3(|S_1| - 1)$ and $|S_3| \le 3|S_2|$. Substituting
+$(d_u, |S_1|) \le (3, 4)$, $(2, 4)$, and $(3, 3)$ yields $49$, $45$, and $36$.
+\end{proof}
+
+\begin{theorem}\label{thm:lb-strong}
+Let $G$ be a connected non-$4$-regular chemical graph on $n$ vertices.
+\begin{enumerate}
+  \item If $n \ge 8$, then $W(G) \ge B_4(n) + 7$.
+  \item If $n \ge 41$, then
+    $W(G) \ge B_4(n) + \min(n - 20,\, 2n - 73)$.
+  \item If $n \ge 50$, then
+    $W(G) \ge B_4(n) + \min(2n - 65,\, 5n - 223,\, 4n - 150)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from~\eqref{eq:master-lb} since either some vertex has
+degree at most~$2$ ($g(v) \ge 14$), or parity forces at least two vertices of
+degree~$3$ ($2 \cdot 8 = 16 \ge 14$).
+
+For any subset $U \subseteq V$, put
+$A_U := \{(x, y) \in V^2 : x \in U,\, d_G(x, y) \ge 4\}$ and
+$B_U := \{(x, y) \in V^2 : y \in U,\, d_G(x, y) \ge 4\}$. By symmetry,
+$|A_U| = |B_U| = \sum_{u \in U} |F(u)|$ and
+$F(G) \ge |A_U \cup B_U| = 2|A_U| - |A_U \cap B_U|$.
+
+For~(2), if some $v_0$ has $d_G(v_0) \le 2$, then Lemma~\ref{lem:balls}(1) gives
+$|F(v_0)| \ge n - 27$ and $A_{\{v_0\}} \cap B_{\{v_0\}} = \emptyset$, so
+$2(W(G) - B_4(n)) \ge 14 + 2(n - 27) = 2(n - 20)$. Otherwise all degrees lie in
+$\{3, 4\}$ and the set $S_3$ of degree-$3$ vertices has even size $s \ge 2$.
+If $s = 2$, then $|A_{S_3} \cap B_{S_3}| \le 2$ and
+$|F(u)| \ge n - 40$ for each $u \in S_3$, so
+$2(W(G) - B_4(n)) \ge 16 + 4(n - 40) - 2 = 2(2n - 73)$. If $s \ge 4$, then
+$F(G) \ge |A_{S_3}| \ge 4(n - 40)$ and $\sum g(v) \ge 32$, again giving
+$2(W(G) - B_4(n)) \ge 4n - 128 \ge 2(2n - 73)$.
+
+For~(3), if some $v_0$ has $d_G(v_0) \le 2$, choose a neighbor $w$ of $v_0$ and
+set $U = \{v_0, w\}$. Because $d_G(v_0, w) = 1 < 4$, we have
+$A_U \cap B_U = \emptyset$, and Lemma~\ref{lem:balls}(1,3) gives
+$|A_U| \ge (n - 27) + (n - 45)$, so
+$2(W(G) - B_4(n)) \ge 14 + 2(2n - 72) = 2(2n - 65)$. Otherwise every vertex has
+degree $3$ or $4$ with $s = |S_3| \ge 2$ even.
+\begin{itemize}
+  \item If $s = 2$ with $S_3 = \{u_1, u_2\}$ adjacent, taking $U = \{u_1, u_2\}$
+    gives $A_U \cap B_U = \emptyset$ and $|F(u_i)| \ge n - 36$ by
+    Lemma~\ref{lem:balls}(4), so $2(W(G) - B_4(n)) \ge 16 + 4(n - 36) >
+    2(2n - 65)$.
+  \item If $s = 2$ with $u_1, u_2$ non-adjacent, take $U = S_3 \cup N(u_1)$
+    ($|U| = 5$). Every pair inside $\{u_1\} \cup N(u_1)$ has distance at
+    most~$2$, so any pair in $A_U \cap B_U$ involves $u_2$ and one of the
+    four other vertices, forcing $|A_U \cap B_U| \le 8$. By
+    Lemma~\ref{lem:balls}(1,2), $|A_U| \ge 2(n - 40) + 3(n - 49)$, yielding
+    $2(W(G) - B_4(n)) \ge 16 + 2(5n - 227) - 8 = 2(5n - 223)$.
+  \item If $s \ge 4$, choose a $4$-element subset $T \subseteq S_3$. Then
+    $|A_T \cap B_T| \le 12$ and $|A_T| \ge 4(n - 40)$, so
+    $2(W(G) - B_4(n)) \ge 32 + 8(n - 40) - 12 = 2(4n - 150)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Computational Witnesses and Frontier Results}
+
+Using a $24$-core C++17 search engine combining $64$-bit bitset BFS,
+Cayley/circulant and lift seeds, parallel tempering, iterated local search, and
+exact steepest $2$-opt descent, we obtained simple connected $4$-regular
+witnesses for $n = 42, 43, 44$ and evaluated the current best bound at $n = 45$
+(Table~\ref{tab:kst}). All witnesses were independently re-verified by pure
+Python BFS. Notice that for $n = 51, 55, 60$, Theorem~\ref{thm:lb-strong}(3)
+raises the admissible excess $\Delta = W(G) - B_4(n)$ substantially above
+Theorem~\ref{thm:lb-strong}(2): from $28$ to $31$ at $n = 51$, from $34$ to
+$44$ at $n = 55$, and from $39$ to $54$ at $n = 60$.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified $4$-regular witnesses and non-$4$-regular thresholds
+  ($\Delta = W - B_4(n)$).}
+\label{tab:kst}
+\begin{tabular}{rrrrrrrc}
+\toprule
+$n$ & $B_4(n)$ & Base thr. & Strong thr. & Best $W$ & $\Delta$ & (diam, girth) & Status \\
+\midrule
+42 & 2163 & 2169 & 2173 & 2173 & 10 & (4, 5) & HIT (reg.) \\
+43 & 2279 & 2285 & 2291 & 2286 &  7 & (4, 5) & \textbf{HIT (Lean)} \\
+44 & 2398 & 2404 & 2412 & 2412 & 14 & (4, 5) & \textbf{HIT (Lean)} \\
+45 & 2520 & 2526 & 2536 & 2540 & 20 & (4, 5) & Open ($+4$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+At $n = 42$, our earlier probe also located a $4$-regular witness with
+$W = 2167$ ($\Delta = 4$), matching the baseline bound. At $n = 45$, combined
+parallel tempering ($1.85 \times 10^9$ evaluations) and iterated local search
+with focused $3$-edge switches ($1.81 \times 10^9$ evaluations) converged to
+$W = 2540$ ($\Delta = 20$), leaving $n = 45$ open by a margin of~$4$.
+\end{remark}
+
+\section{Formal Verification in Lean~4}
+
+All bounds in Lemma~\ref{lem:balls} and Theorem~\ref{thm:lb-strong} are
+formalized in Lean~4.36.0 against Mathlib~v4.36.0 (commit \texttt{fc4f59e5})
+in \texttt{Wiener4Reg.lean}, exporting:
+\begin{itemize}\raggedright
+  \item \texttt{card\_ball3\_le}, \texttt{card\_ball3\_adj\_deg3\_le},\\
+    \texttt{card\_ball3\_adj\_deg2\_le}, and
+    \texttt{card\_ball3\_deg3\_adj\_deg3\_le};
+  \item \texttt{non\_4reg\_chemical\_wiener\_lb},\\
+    \texttt{non\_4reg\_chemical\_wiener\_lb\_strong}, and\\
+    \texttt{non\_4reg\_chemical\_wiener\_lb\_neighbor};
+  \item \texttt{kst\_conjecture2\_of\_parent\_cert} and\\
+    \texttt{kst\_conjecture2\_of\_parent\_cert\_strong}.
+\end{itemize}
+{\raggedright
+The witness graphs for $n = 43$ and $n = 44$ are verified inside the Lean
+kernel (via explicit distance/parent-index BFS tables discharged by
+\texttt{by decide}, with zero \texttt{native\_decide}) in
+\texttt{KSTCert43.lean} and \texttt{KSTCert44.lean}, proving
+\texttt{kst\_conjecture2\_holds\_n43} and \texttt{kst\_conjecture2\_holds\_n44}.
+The standalone build passes with exit code~$0$, zero errors, zero warnings,
+zero \texttt{sorry}, and \texttt{\#print axioms} confirms dependence solely on
+\texttt{[propext, Classical.choice, Quot.sound]}.\par}
+
+\section*{Data and Code Availability}
+
+All standalone Lean~4.36.0 proof files, C++17 search engines, pure Python BFS
+verifiers, JSON witness files, and SHA-256 receipts are archived in the
+standalone repository:
+\begin{center}
+\small\url{https://github.com/aaddbda/kst-4reg-wiener-frontier-lean}
+\end{center}
+with Zenodo DOI placeholder \texttt{10.5281/zenodo.PENDING} (to be backfilled
+upon minting).
+
+\section*{Funding, Conflict of Interest, and AI Assistance Statement}
+
+This work received no external funding. The author declares no competing
+interests. AI coding and proof-engineering assistants were used to help draft
+search software, LaTeX formatting, and Lean~4 formalization code; every
+mathematical inequality, witness graph, and formal theorem was independently
+verified by the Lean~4.36.0 kernel and/or pure Python BFS.
+
+\FloatBarrier
+
+\begin{thebibliography}{9}
+
+\bibitem{KST2025}
+M.~Knor, R.~\v{S}krekovski, and A.~Tepeh,
+\emph{Chemical graphs with minimum Wiener index},
+related conjecture list (Conjecture~2), 2025.
+
+\bibitem{Prizmic2026}
+M.~V.~Prizmi\'c,
+\emph{A cubic counterexample to the minimum-diameter conjecture for the Wiener
+index of regular graphs},
+arXiv:2612.04745 (2026).
+\url{https://arxiv.org/abs/2612.04745}
+
+\bibitem{Arancibia2026}
+T.~Arancibia,
+\emph{Chemical graphs of minimum Wiener index are 4-regular for all orders
+$5 \le n \le 42$},
+ChemRxiv (2026).
+\url{https://doi.org/10.26434/chemrxiv.15013683/v1}
+
+\bibitem{ComellasDDP}
+F.~Comellas et al.,
+\emph{The undirected degree-diameter problem table ($\Delta = 4, D = 3$)},
+Universitat Polit\`ecnica de Catalunya.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,67 @@
+name: Lean 4 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify SHA-256 manifest
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Verify Lean hygiene and C++17 compilation
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          bad = re.compile(r"\b(sorry|admit|axiom|native_decide|unsafe|implemented_by)\b")
+          for p in sorted(Path(".").rglob("*.lean")):
+              text = p.read_text(encoding="utf-8")
+              over = [i + 1 for i, l in enumerate(text.splitlines()) if len(l) > 100]
+              assert not over, f"{p} lines > 100: {over}"
+              out, i, n, depth = [], 0, len(text), 0
+              while i < n:
+                  if depth == 0 and text[i:i+2] == "--":
+                      while i < n and text[i] != "\n": i += 1
+                  elif text[i:i+2] == "/-":
+                      depth += 1; i += 2
+                  elif depth > 0 and text[i:i+2] == "-/":
+                      depth -= 1; i += 2
+                  else:
+                      if depth == 0: out.append(text[i])
+                      i += 1
+              hits = bad.findall("".join(out))
+              assert not hits, f"{p} forbidden tokens: {hits}"
+          print("PASS Lean hygiene check")
+          PY
+          for f in scripts/*.cpp; do
+            g++ -std=c++17 -O3 -pthread -Wall -Wextra "$f" -o "/tmp/$(basename "$f" .cpp)"
+          done
+      - name: Run pure-Python BFS verification
+        run: python3 scripts/kst_verify.py receipts/kst_hits.json
+
+  lean-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build-args: ""
+      - name: Verify axioms
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake env lean verify_axioms.lean
