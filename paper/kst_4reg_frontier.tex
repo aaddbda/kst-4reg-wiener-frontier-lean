@@ -81,7 +81,7 @@ and its \emph{Wiener index} is
   W(G) := \sum_{\{u, v\} \subseteq V} d_G(u, v)
   = \frac{1}{2} \sum_{u, v \in V} d_G(u, v).
 \]
-Knor, \v{S}krekovski, and Tepeh~\cite{KST2025} conjectured (Conjecture~2) that
+Knor, \v{S}krekovski, and Tepeh~\cite{KST2019,KST2024} conjectured (Conjecture~2 in~\cite{KST2024}) that
 for every $n \ge 5$, every chemical graph on $n$ vertices attaining the minimum
 Wiener index is $4$-regular. Let
 \[
@@ -96,7 +96,7 @@ generally, below any proved lower bound for non-$4$-regular chemical graphs.
 Recent preprints pushed this threshold verification to $5 \le n \le 41$
 (Prizmi\'c~\cite{Prizmic2026}) and $5 \le n \le 42$
 (Arancibia~\cite{Arancibia2026}). Because the largest known $4$-regular graph
-of diameter~$3$ has order~$41$~\cite{ComellasDDP}, every $4$-regular graph on
+of diameter~$3$ has order~$41$~\cite{MillerSiran2013,LozEtAlDDP}, every $4$-regular graph on
 $n \ge 42$ vertices is expected to have pairs at distance at least~$4$, making
 the baseline threshold $B_4(n) + 6$ rapidly tighter. We overcome this at
 $n = 43, 44, 45, 46$ by proving sharpened non-$4$-regular and
@@ -337,7 +337,7 @@ standalone repository:
 \begin{center}
 \small\url{https://github.com/aaddbda/kst-4reg-wiener-frontier-lean}
 \end{center}
-with archival Zenodo Concept DOI
+with archival Zenodo Concept DOI~\cite{KeKST2026}
 \href{https://doi.org/10.5281/zenodo.25621232}{\texttt{10.5281/zenodo.25621232}}\\
 (\texttt{v1.0.0} version DOI:
 \href{https://doi.org/10.5281/zenodo.25621233}{\texttt{10.5281/zenodo.25621233}};
@@ -355,16 +355,17 @@ verified by the Lean~4.36.0 kernel and/or pure Python BFS.
 
 \begin{thebibliography}{9}
 
+\bibitem{KST2019}
+M.~Knor, R.~\v{S}krekovski, and A.~Tepeh,
+\emph{Chemical graphs with the minimum value of Wiener index},
+MATCH Commun.\ Math.\ Comput.\ Chem.\ \textbf{81} (2019), 119--132.
+
 \bibitem{KST2024}
 M.~Knor, R.~\v{S}krekovski, and A.~Tepeh,
 \emph{Selected topics on Wiener index},
-Ars Mathematica Contemporanea \textbf{24} (2024), P4.07.
-\url{https://arxiv.org/abs/2303.11405}
-
-\bibitem{KST2025}
-M.~Knor, R.~\v{S}krekovski, and A.~Tepeh,
-\emph{Chemical graphs with minimum Wiener index},
-related conjecture list (Conjecture~2), 2025.
+Ars Mathematica Contemporanea \textbf{24} (2024), \#P4.07, 699--729.
+\url{https://doi.org/10.26493/1855-3974.3077.63a}
+(\url{https://arxiv.org/abs/2303.11405})
 
 \bibitem{Prizmic2026}
 M.~V.~Prizmi\'c,
@@ -380,10 +381,24 @@ $5 \le n \le 42$},
 ChemRxiv (2026).
 \url{https://doi.org/10.26434/chemrxiv.15013683/v1}
 
-\bibitem{ComellasDDP}
-F.~Comellas et al.,
-\emph{The undirected degree-diameter problem table ($\Delta = 4, D = 3$)},
-Universitat Polit\`ecnica de Catalunya.
+\bibitem{MillerSiran2013}
+M.~Miller and J.~\v{S}ir\'a\v{n},
+\emph{Moore graphs and beyond: A survey of the degree/diameter problem},
+Electron.\ J.\ Combin.\ \textbf{20} (2013), \#DS14v2.
+\url{https://doi.org/10.37236/35}
+
+\bibitem{LozEtAlDDP}
+E.~Loz, H.~P\'erez-Ros\'es, and G.~Pineda-Villavicencio,
+\emph{The Degree/Diameter Problem for General Graphs},
+CombinatoricsWiki,
+\url{https://combinatoricswiki.org/wiki/The_Degree_Diameter_Problem_for_General_Graphs}
+(accessed 2026-12-25).
+
+\bibitem{KeKST2026}
+W.~Ke,
+\emph{kst-4reg-wiener-frontier-lean (v3.0.0)},
+Zenodo (2026).
+\url{https://doi.org/10.5281/zenodo.25621232}
 
 \end{thebibliography}
 
