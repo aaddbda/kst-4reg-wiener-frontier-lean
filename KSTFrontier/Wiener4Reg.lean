@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.Operations
 import Mathlib.Tactic
 
 /-!
@@ -849,13 +850,64 @@ theorem non_4reg_chemical_wiener_lb_strong (hn : 41 ≤ n)
         fun p => 4 ≤ G.dist p.1 p.2).card at hcomb
   omega
 
-/-- Neighbor-ball strengthened lower bound for non-4-regular chemical graphs (`n ≥ 50`):
-    `W(G) ≥ B_4(n) + min (2n - 65) (min (5n - 223) (4n - 150))`. -/
-theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
+/-- In a minimizer the vertices of degree less than four form a clique. -/
+theorem adjacent_of_deficient (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (hG : ChemicalGraph G) (hmin : IsMinWiener G) {u v : Fin n}
+    (hne : u ≠ v) (hu : G.degree u < 4) (hv : G.degree v < 4) : G.Adj u v := by
+  classical
+  by_contra hno
+  let H := G ⊔ SimpleGraph.edge u v
+  have hle : G ≤ H := le_sup_left
+  have hH : ChemicalGraph H := by
+    refine ⟨hG.1.mono hle, ?_⟩
+    intro x
+    rw [← H.card_neighborFinset_eq_degree]
+    by_cases hxu : x = u
+    · subst x
+      have hi : H.neighborFinset u ⊆ insert v (G.neighborFinset u) := by
+        intro y hy
+        simp only [H, mem_neighborFinset, sup_adj, edge_adj, mem_insert] at hy ⊢
+        grind
+      have h := (card_le_card hi).trans (card_insert_le _ _)
+      rw [G.card_neighborFinset_eq_degree] at h
+      omega
+    by_cases hxv : x = v
+    · subst x
+      have hi : H.neighborFinset v ⊆ insert u (G.neighborFinset v) := by
+        intro y hy
+        simp only [H, mem_neighborFinset, sup_adj, edge_adj, mem_insert] at hy ⊢
+        grind
+      have h := (card_le_card hi).trans (card_insert_le _ _)
+      rw [G.card_neighborFinset_eq_degree] at h
+      omega
+    have hi : H.neighborFinset x ⊆ G.neighborFinset x := by
+      intro y hy
+      simp only [H, mem_neighborFinset, sup_adj, edge_adj] at hy ⊢
+      grind
+    exact (card_le_card hi).trans (by rw [G.card_neighborFinset_eq_degree]; exact hG.2 x)
+  have hdist : ∀ x y, H.dist x y ≤ G.dist x y := fun x y => (hG.1 x y).dist_anti hle
+  have hlt : H.dist u v < G.dist u v := by
+    have h : H.Adj u v := Or.inr ((edge_adj u v u v).mpr ⟨Or.inl ⟨rfl, rfl⟩, hne⟩)
+    rw [H.dist_eq_one_iff_adj.mpr h]
+    exact hG.1.one_lt_dist_of_ne_of_not_adj hne hno
+  have hsum : doubleWiener H < doubleWiener G := by
+    unfold doubleWiener
+    apply Finset.sum_lt_sum (fun x _ => sum_le_sum fun y _ => hdist x y)
+    exact ⟨u, mem_univ _, sum_lt_sum (fun y _ => hdist u y) ⟨v, mem_univ _, hlt⟩⟩
+  have := hmin H hH
+  rw [← two_mul_wienerIndex, ← two_mul_wienerIndex] at hsum
+  omega
+
+/-- Gain for a nonregular minimizer, counting both neighbors at degree two. -/
+@[expose]
+def minDefect (n : ℕ) : ℕ := if 46 ≤ n then 2 * n - 64 else 2 * n - 65
+
+private theorem wiener_lb_cases (hn : 43 ≤ n)
     (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (hG : ChemicalGraph G) (hnon : ∃ v : Fin n, G.degree v < 4) :
-    3 * n.choose 2 - 10 * n +
-      min (2 * n - 65) (min (5 * n - 223) (4 * n - 150)) ≤ wienerIndex G := by
+    (hG : ChemicalGraph G) (hnon : ∃ v : Fin n, G.degree v < 4)
+    (tgt : ℕ) (hcap : tgt ≤ minDefect n)
+    (hcase : IsMinWiener G ∨ tgt ≤ 5 * n - 223) :
+    3 * n.choose 2 - 10 * n + tgt ≤ wienerIndex G := by
   classical
   have hdef := doubleWiener_decomp_with_far G hG.1
   have hdeg_bd := pair_defect_le_deg_sum G hG.1
@@ -912,7 +964,7 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
   have hsub_gap :
       20 * n - ∑ v : Fin n, G.degree v * (G.degree v + 1) = ∑ v : Fin n, gap v := by
     dsimp [gap]; omega
-  let tgt := min (2 * n - 65) (min (5 * n - 223) (4 * n - 150))
+  unfold minDefect at hcap
   have hcomb : 2 * tgt ≤ (∑ v : Fin n, gap v) + farPairs.card := by
     by_cases hle2 : ∃ v : Fin n, G.degree v ≤ 2
     · obtain ⟨v0, hv0⟩ := hle2
@@ -922,55 +974,47 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
           have : G.degree v0 * (G.degree v0 + 1) ≤ 6 := by nlinarith
           omega
         exact le_trans h0 (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ v0))
-      have hne_v0 : ∃ w : Fin n, G.Adj v0 w := by
-        by_contra hall
-        push Not at hall
-        have hne_v : ∃ v : Fin n, v ≠ v0 := by
-          by_cases h0 : v0.val = 0
-          · exact ⟨⟨1, by omega⟩, fun h => by
-              have := congr_arg Fin.val h; dsimp at this; omega⟩
-          · exact ⟨⟨0, by omega⟩, fun h => by
-              have := congr_arg Fin.val h; dsimp at this; omega⟩
-        obtain ⟨v, hne⟩ := hne_v
-        obtain ⟨p⟩ := hG.1.preconnected v0 v
-        cases p with
-        | nil => exact hne rfl
-        | cons h1 _ => exact hall _ h1
-      obtain ⟨w, hadj⟩ := hne_v0
-      have hvw : v0 ≠ w := hadj.ne
-      let U : Finset (Fin n) := {v0, w}
+      let N := G.neighborFinset v0
+      let U := insert v0 N
       let A := farPairs.filter fun p => p.1 ∈ U
       let B := farPairs.filter fun p => p.2 ∈ U
-      have hA_ge : (n - 27) + (n - 45) ≤ A.card := by
+      have hN : N.card = G.degree v0 := G.card_neighborFinset_eq_degree _
+      have hvN : v0 ∉ N := by simp [N]
+      have hA : n - (1 + 13 * G.degree v0) + G.degree v0 * (n - 45) ≤ A.card := by
+        have hb : G.degree v0 * (n - 45) ≤
+            ∑ u ∈ N, (univ.filter fun x : Fin n => 4 ≤ G.dist u x).card := by
+          calc G.degree v0 * (n - 45) = ∑ _u ∈ N, (n - 45) := by simp [hN]
+            _ ≤ _ := by
+              apply sum_le_sum
+              intro u hu
+              have hadj := (G.mem_neighborFinset v0 u).mp hu
+              exact card_far_of_ball3_le G (card_ball3_adj_deg2_le G hG hadj hv0)
         have heq := hU_far U
-        have hs : ∑ u ∈ U, (univ.filter fun x : Fin n => 4 ≤ G.dist u x).card =
-            (univ.filter fun x : Fin n => 4 ≤ G.dist v0 x).card +
-            (univ.filter fun x : Fin n => 4 ≤ G.dist w x).card := by
-          simp [U, Finset.sum_pair hvw]
-        have hf0 : n - 27 ≤ (univ.filter fun x : Fin n => 4 ≤ G.dist v0 x).card := by
-          have := card_far_from_ge G hG v0; omega
-        have hfw : n - 45 ≤ (univ.filter fun x : Fin n => 4 ≤ G.dist w x).card :=
-          card_far_of_ball3_le G (card_ball3_adj_deg2_le G hG hadj hv0)
+        rw [show U = insert v0 N from rfl, sum_insert hvN] at heq
         change A.card = _ at heq
-        rw [hs] at heq
-        omega
+        rw [heq]
+        exact Nat.add_le_add (card_far_from_ge G hG v0) hb
+      have hnear : ∀ u ∈ U, G.dist v0 u ≤ 1 := by
+        intro u hu
+        rcases mem_insert.mp hu with rfl | hu
+        · simp
+        · exact (G.dist_eq_one_iff_adj.mpr ((G.mem_neighborFinset v0 u).mp hu)).le
       have hdisj : Disjoint A B := by
         rw [Finset.disjoint_left]
-        intro ⟨a, b⟩ hA hB
-        simp only [A, B, U, farPairs, mem_filter, mem_product, mem_univ, true_and,
-          mem_insert, mem_singleton] at hA hB
-        rcases hA.2 with ha | ha <;> rcases hB.2 with hb | hb
-        · subst ha; subst hb; simp at hA
-        · subst ha; subst hb; have := G.dist_eq_one_iff_adj.mpr hadj; omega
-        · subst ha; subst hb; have := G.dist_eq_one_iff_adj.mpr hadj.symm; omega
-        · subst ha; subst hb; simp at hA
-      have hfar_ge : 2 * ((n - 27) + (n - 45)) ≤ farPairs.card := by
-        have hAB : (A ∪ B).card = A.card + B.card := card_union_of_disjoint hdisj
-        have hB : B.card = A.card := hU_symm U
-        have hu : (A ∪ B).card ≤ farPairs.card := hU_union U
+        intro ⟨a, b⟩ ha hb
+        simp only [A, B, farPairs, mem_filter, mem_product, mem_univ, true_and] at ha hb
+        have htri : G.dist a b ≤ G.dist a v0 + G.dist v0 b := hG.1.dist_triangle
+        have has : G.dist a v0 = G.dist v0 a := G.dist_comm
+        rw [has] at htri
+        have := hnear a ha.2
+        have := hnear b hb.2
         omega
-      have htgt : tgt ≤ 2 * n - 65 := min_le_left _ _
-      omega
+      have hAB : (A ∪ B).card = A.card + B.card := card_union_of_disjoint hdisj
+      have hB : B.card = A.card := hU_symm U
+      have hu : (A ∪ B).card ≤ farPairs.card := hU_union U
+      let _ : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
+      have hpos := hG.1.preconnected.degree_pos_of_nontrivial v0
+      interval_cases G.degree v0 <;> split at hcap <;> omega
     · push Not at hle2
       have h34 : ∀ v : Fin n, G.degree v = 3 ∨ G.degree v = 4 := by
         intro v; have := hle2 v; have := hG.2 v; omega
@@ -1036,7 +1080,7 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
             have hB : B.card = A.card := hU_symm U
             have hu : (A ∪ B).card ≤ farPairs.card := hU_union U
             omega
-          have htgt : tgt ≤ 2 * n - 65 := min_le_left _ _
+          have htgt : tgt ≤ 2 * n - 64 := by split at hcap <;> omega
           omega
         · let N1 := G.neighborFinset u1
           have hN1_card : N1.card = 3 := by rw [G.card_neighborFinset_eq_degree, hd1]
@@ -1122,7 +1166,10 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
             have hB : B.card = A.card := hU_symm U
             have hu : (A ∪ B).card ≤ farPairs.card := hU_union U
             omega
-          have htgt : tgt ≤ 5 * n - 223 := le_trans (min_le_right _ _) (min_le_left _ _)
+          have htgt : tgt ≤ 5 * n - 223 := by
+            rcases hcase with hmin | hsmall
+            · exact (hadj12 (adjacent_of_deficient G hG hmin h12 (by omega) (by omega))).elim
+            · exact hsmall
           omega
       · have ht4 : 4 ≤ S3.card := by rcases hS3_even with ⟨k, hk⟩; omega
         obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq ht4
@@ -1156,7 +1203,7 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
           have hu : (A ∪ B).card ≤ farPairs.card := hU_union T
           omega
         have hgap4 : 32 ≤ ∑ v : Fin n, gap v := by omega
-        have htgt : tgt ≤ 4 * n - 150 := le_trans (min_le_right _ _) (min_le_right _ _)
+        have htgt : tgt ≤ 4 * n - 150 := by split at hcap <;> omega
         omega
   rw [← hsub_gap] at hcomb
   change 2 * tgt ≤
@@ -1164,6 +1211,22 @@ theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
       ((univ ×ˢ univ : Finset (Fin n × Fin n)).filter
         fun p => 4 ≤ G.dist p.1 p.2).card at hcomb
   omega
+
+/-- The earlier unconditional neighbor bound is retained. -/
+theorem non_4reg_chemical_wiener_lb_neighbor (hn : 50 ≤ n)
+    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (hG : ChemicalGraph G) (hnon : ∃ v : Fin n, G.degree v < 4) :
+    3 * n.choose 2 - 10 * n +
+      min (2 * n - 65) (min (5 * n - 223) (4 * n - 150)) ≤ wienerIndex G :=
+  wiener_lb_cases (by omega) G hG hnon _ (by unfold minDefect; split <;> omega)
+    (Or.inr ((min_le_right _ _).trans (min_le_left _ _)))
+
+/-- Saturation rules out two nonadjacent degree-three vertices at a minimum. -/
+theorem non_4reg_min_wiener_lb (hn : 43 ≤ n)
+    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (hG : ChemicalGraph G) (hmin : IsMinWiener G) (hnon : ∃ v : Fin n, G.degree v < 4) :
+    3 * n.choose 2 - 10 * n + minDefect n ≤ wienerIndex G :=
+  wiener_lb_cases hn G hG hnon _ le_rfl (Or.inl hmin)
 
 end LowerBounds
 
@@ -1305,6 +1368,55 @@ theorem kst_conjecture2_of_parent_cert_strong
   by_contra hneq
   have hlt : H.degree v < 4 := Nat.lt_of_le_of_ne (hH.2 v) hneq
   have hlb := non_4reg_chemical_wiener_lb_strong hn H hH ⟨v, hlt⟩
+  have hle := hmin G hGchem
+  omega
+
+/-- Certificate using the neighbor bound for a putative nonregular minimizer. -/
+theorem kst_conjecture2_of_parent_cert_neighbor
+    (hn : 43 ≤ n)
+    (adjB : Fin n → Fin n → Bool)
+    (hirr : ∀ u : Fin n, adjB u u = false)
+    (hsym : ∀ u v : Fin n, adjB u v = adjB v u)
+    (hdeg4 : ∀ u : Fin n, (Finset.univ.filter fun v : Fin n => adjB u v = true).card ≤ 4)
+    (D : Fin n → Fin n → ℕ)
+    (P : Fin n → Fin n → Fin n)
+    (hself : ∀ u : Fin n, D u u = 0)
+    (hstep : ∀ u v : Fin n, u ≠ v → adjB v (P u v) = true ∧ D u (P u v) + 1 = D u v)
+    (hsum : ∑ u : Fin n, ∑ v : Fin n, D u v ≤
+      3 * n * (n - 1) - 20 * n + 2 * (minDefect n - 1)) :
+    ∀ (H : SimpleGraph (Fin n)) [DecidableRel H.Adj],
+      ChemicalGraph H → IsMinWiener H → ∀ v : Fin n, H.degree v = 4 := by
+  let G := graphOfBool adjB hirr hsym
+  have ⟨hreach, hdist⟩ := connected_and_dist_le_of_parent G D P hself hstep
+  have hne : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
+  have hconn : G.Connected := { preconnected := hreach, nonempty := hne }
+  have hGdeg : ∀ u : Fin n, G.degree u ≤ 4 := by
+    intro u
+    have heq : G.neighborFinset u = Finset.univ.filter (fun v : Fin n => adjB u v = true) := by
+      ext v; simp only [SimpleGraph.mem_neighborFinset, mem_filter, mem_univ, true_and]; rfl
+    rw [← G.card_neighborFinset_eq_degree, heq]; exact hdeg4 u
+  have hGchem : ChemicalGraph G := ⟨hconn, hGdeg⟩
+  have hdW : doubleWiener G ≤
+      3 * n * (n - 1) - 20 * n + 2 * (minDefect n - 1) := by
+    calc doubleWiener G = ∑ u : Fin n, ∑ v : Fin n, G.dist u v := rfl
+      _ ≤ ∑ u : Fin n, ∑ v : Fin n, D u v :=
+        sum_le_sum fun u _ => sum_le_sum fun v _ => hdist u v
+      _ ≤ 3 * n * (n - 1) - 20 * n + 2 * (minDefect n - 1) := hsum
+  have h2W := two_mul_wienerIndex G
+  have hchoose : 2 * n.choose 2 = n * (n - 1) := by
+    rw [Nat.choose_two_right]; exact Nat.two_mul_div_two_of_even (Nat.even_mul_pred_self n)
+  have h3choose : 3 * n * (n - 1) = 6 * n.choose 2 := by linarith
+  have hmul : 7 * n ≤ n * (n - 1) := by
+    have : 7 ≤ n - 1 := by omega
+    nlinarith
+  have hn_pos : 10 * n ≤ 3 * n.choose 2 := by omega
+  have hmin_pos : 1 ≤ minDefect n := by unfold minDefect; split <;> omega
+  have hW_le : wienerIndex G ≤ 3 * n.choose 2 - 10 * n + (minDefect n - 1) := by
+    omega
+  intro H _ hH hmin v
+  by_contra hneq
+  have hlt : H.degree v < 4 := Nat.lt_of_le_of_ne (hH.2 v) hneq
+  have hlb := non_4reg_min_wiener_lb hn H hH hmin ⟨v, hlt⟩
   have hle := hmin G hGchem
   omega
 

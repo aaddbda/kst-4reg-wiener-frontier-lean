@@ -409,7 +409,7 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 6
-5.
+4.
  (t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
@@ -419,9 +419,9 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             See the microtype manual for details.
  [1
 
-] [2] [3] [4]
+] [2] [3] [4] [5]
 (kst_4reg_frontier.aux)
 Package rerunfilecheck Info: File `kst_4reg_frontier.out' has not changed.
 (rerunfilecheck)             Checksum: 083404F6C6A82B50A9777A21D442B5A8;863.
  )
-Output written on kst_4reg_frontier.xdv (4 pages, 28580 bytes).
+Output written on kst_4reg_frontier.xdv (5 pages, 32108 bytes).

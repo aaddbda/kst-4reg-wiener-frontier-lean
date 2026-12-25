@@ -61,7 +61,7 @@ static inline int compute_b4(int n) {
     return 3 * (n * (n - 1) / 2) - 10 * n;
 }
 
-static inline int eval_wiener(int n, const uint64_t adj[64], int& out_d4ex, int& out_p2) {
+static inline int slow_wiener(int n, const uint64_t adj[64], int& out_d4ex, int& out_p2) {
     const uint64_t full = (n == 64) ? ~0ULL : ((1ULL << n) - 1ULL);
     int total = 0, d4ex = 0, p2 = 0;
     for (int s = 0; s < n; ++s) {
@@ -106,6 +106,8 @@ static inline int eval_wiener(int n, const uint64_t adj[64], int& out_d4ex, int&
     out_p2 = p2 / 2;
     return total / 2;
 }
+#include "fast.h"
+
 
 static inline uint64_t get_bad_vertices(const Graph& g) {
     const int n = g.n;
@@ -507,7 +509,7 @@ int main(int argc, char** argv) {
     uint64_t seed = 20261225ULL;
     std::string init_json = "";
     std::string extend_json = "";
-    std::string out_path = "route_c/receipts/kst_ils_n45.json";
+    std::string out_path = "receipts/kst_ils_n45.json";
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -521,6 +523,7 @@ int main(int argc, char** argv) {
         else if (a == "--out" && i + 1 < argc) out_path = argv[++i];
     }
 
+    if(n<12 || n>60 || threads<1 || time_limit<=0) return 2;
     const int B4 = compute_b4(n);
     auto t0 = std::chrono::steady_clock::now();
 
@@ -606,7 +609,9 @@ int main(int argc, char** argv) {
             }
             if (!use_elite) {
                 bool ok = false;
-                if (has_ext && (tid % 2 == 0)) {
+                if (rng()%4==0) {
+                    ok=seed_cycle(n,rng,g,n%2==0 && (rng()&1)); src="cycle";
+                } else if (has_ext && (tid % 2 == 0)) {
                     ok = extend_4reg_plus1(ext_base, rng, g);
                     src = "ext";
                 } else if (n % 5 == 0 && (tid % 4 == 1)) {

@@ -61,7 +61,7 @@ static inline int compute_b4(int n) {
     return 3 * (n * (n - 1) / 2) - 10 * n;
 }
 
-static inline int eval_wiener(int n, const uint64_t adj[64], int& out_d4ex, int& out_p2) {
+static inline int slow_wiener(int n, const uint64_t adj[64], int& out_d4ex, int& out_p2) {
     const uint64_t full = (n == 64) ? ~0ULL : ((1ULL << n) - 1ULL);
     int total = 0, d4ex = 0, p2 = 0;
     for (int s = 0; s < n; ++s) {
@@ -109,6 +109,8 @@ static inline int eval_wiener(int n, const uint64_t adj[64], int& out_d4ex, int&
     out_p2 = p2 / 2;
     return total / 2;
 }
+#include "fast.h"
+
 
 static inline int eval_metrics_full(const Graph& g, int& diam, int& girth, int& p2,
                                     int& d4ex, int& c3, int& c4) {
@@ -344,8 +346,8 @@ static void save_graph_json(const std::string& path, const Graph& g, int W, int 
     std::ofstream out(path);
     out << "{\n";
     out << "  \"n\": " << g.n << ", \"m\": " << g.m << ", \"B4\": " << B4
-        << ", \"threshold\": " << (B4 + 6) << ", \"W\": " << W << ", \"delta\": " << delta
-        << ", \"hit\": " << (delta <= 6 ? "true" : "false")
+        << ", \"threshold\": " << (B4 + 2*g.n - (g.n>=46 ? 65 : 66)) << ", \"W\": " << W << ", \"delta\": " << delta
+        << ", \"hit\": " << (delta <= 2*g.n - (g.n>=46 ? 65 : 66) ? "true" : "false")
         << ", \"diameter\": " << diam << ", \"girth\": " << girth
         << ", \"p2\": " << p2 << ", \"d4_plus_excess\": " << d4ex
         << ", \"c3_count\": " << c3 << ", \"c4_count\": " << c4
@@ -397,7 +399,7 @@ int main(int argc, char** argv) {
     int stop_delta = 6;
     int target_delta = 6;
     uint64_t seed = 987654321ULL;
-    std::string out_path = "route_c/receipts/kst_pt_n43.json";
+    std::string out_path = "receipts/kst_pt_n43.json";
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -410,6 +412,7 @@ int main(int argc, char** argv) {
         else if (a == "--out" && i + 1 < argc) out_path = argv[++i];
     }
 
+    if(n<12 || n>60 || threads<1 || time_limit<=0) return 2;
     const int B4 = compute_b4(n);
     auto t0 = std::chrono::steady_clock::now();
 
@@ -479,7 +482,9 @@ int main(int argc, char** argv) {
             // Initialize replicas from diverse seeds
             for (int r = 0; r < R; ++r) {
                 bool ok = false;
-                if (n % 5 == 0 && (r == 0)) ok = random_lift_from(K5, n / 5, rng, rep[r]);
+                if (r == 2 && epoch%3==0)
+                    ok=seed_cycle(n,rng,rep[r],n%2==0 && (rng()&1));
+                else if (n % 5 == 0 && (r == 0)) ok = random_lift_from(K5, n / 5, rng, rep[r]);
                 else if (n % 8 == 0 && (r == 1)) ok = random_lift_from(K44, n / 8, rng, rep[r]);
                 if (!ok) ok = random_4reg(n, rng, rep[r]);
                 if (!ok) return;
