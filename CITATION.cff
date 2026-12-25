@@ -5,6 +5,7 @@ version: 1.0.0
 date-released: 2026-12-25
 license: Apache-2.0
 repository-code: "https://github.com/aaddbda/kst-4reg-wiener-frontier-lean"
+doi: 10.5281/zenodo.25621232
 authors:
   - family-names: Ke
     given-names: Wangchaohong
